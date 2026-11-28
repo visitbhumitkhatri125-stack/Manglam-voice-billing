@@ -14,9 +14,8 @@
     .card { background: white; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
     .card h2 { margin: 0 0 10px; font-size: 17px; color: #0f4c81; display: flex; justify-content: space-between; align-items: center; }
     .badge { background: #dcfce7; color: #166534; font-size: 12px; padding: 3px 10px; border-radius: 20px; }
-    .mic-btn { width: 100%; padding: 18px; font-size: 19px; font-weight: bold; color: white; background: #1d4ed8; border: none; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.2s; }
-    .mic-btn.listening { background: #dc2626; animation: pulse 1.2s infinite; }
-    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+    .mic-btn { width: 100%; padding: 18px; font-size: 19px; font-weight: bold; color: white; background: #1d4ed8; border: none; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .mic-btn.listening { background: #dc2626; }
     .heard-box { margin-top: 12px; background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px; font-size: 15px; color: #0f172a; min-height: 46px; }
     .hint { font-size: 12px; color: #64748b; margin-top: 8px; line-height: 1.5; }
     .row { display: flex; gap: 8px; margin-bottom: 8px; }
@@ -40,31 +39,31 @@
 
 <header>
   <h1>મંગલમ સાયકલ સ્ટોર</h1>
-  <p>Voice Billing — બોલો અને સીધું બિલ બનાવો</p>
+  <p>Voice Billing v2 — બોલો અને સીધું બિલ બનાવો</p>
 </header>
 
 <div class="container">
 
   <div class="card">
     <h2>🎤 વોઇસથી બિલ બનાવો</h2>
-    <button id="micBtn" class="mic-btn" onclick="toggleMic()">🎤 બોલવાનું શરૂ કરો</button>
-    <div class="heard-box" id="heardText">અહીં તમે જે બોલશો તે લખાશે...</div>
+    <button type="button" id="micBtn" class="mic-btn" onclick="startVoice()">🎤 બોલવાનું શરૂ કરો</button>
+    <div class="heard-box" id="heardText">બટન દબાવીને બોલો...</div>
     <div class="hint">
-      <b>બોલવાની રીત (ઉદાહરણ):</b><br>
-      • સેવ કરેલી આઈટમ માટે: <i>"બેરિંગ 6202 બે નંગ"</i> (ભાવ આપમેળે લાગશે)<br>
-      • નવા ભાવ સાથે બોલવા: <i>"ટ્યુબ 150 રૂપિયા"</i> અથવા <i>"પેડલ 2 નંગ 120 રૂપિયા"</i>
+      <b>બોલવાની રીત:</b><br>
+      • સેવ કરેલી આઈટમ: <i>"બેરિંગ 6202 બે નંગ"</i><br>
+      • નવા ભાવ સાથે: <i>"ટ્યુબ 150 રૂપિયા"</i> અથવા <i>"પેડલ 2 નંગ 120 રૂપિયા"</i>
     </div>
   </div>
 
   <div class="card">
-    <h2>🧾 ચાલુ બિલ <button class="btn btn-red" onclick="clearBill()">બિલ સાફ કરો</button></h2>
+    <h2>🧾 ચાલુ બિલ <button type="button" class="btn btn-red" onclick="clearBill()">બિલ સાફ કરો</button></h2>
     <input type="text" id="custName" placeholder="ગ્રાહકનું નામ (વૈકલ્પિક)" style="margin-bottom:8px;" />
     
     <div class="row">
       <input type="text" id="mName" placeholder="આઈટમ નામ" style="flex:2;" />
       <input type="number" id="mQty" placeholder="નંગ" value="1" style="flex:0.8;" />
       <input type="number" id="mRate" placeholder="ભાવ ₹" style="flex:1;" />
-      <button class="btn btn-green" style="width:auto;" onclick="manualAdd()">+</button>
+      <button type="button" class="btn btn-green" style="width:auto;" onclick="manualAdd()">+</button>
     </div>
 
     <table>
@@ -86,8 +85,8 @@
     </div>
 
     <div class="actions">
-      <button class="btn btn-green" onclick="shareWhatsApp()">📲 WhatsApp બિલ</button>
-      <button class="btn btn-outline" onclick="window.print()">🖨️ પ્રિન્ટ / PDF</button>
+      <button type="button" class="btn btn-green" onclick="shareWhatsApp()">📲 WhatsApp બિલ</button>
+      <button type="button" class="btn btn-outline" onclick="window.print()">🖨️ પ્રિન્ટ / PDF</button>
     </div>
   </div>
 
@@ -98,9 +97,9 @@
       <input type="number" id="saveRate" placeholder="ભાવ ₹" style="flex:1;" />
     </div>
     <div class="row">
-      <button class="btn btn-green" onclick="saveItem()">ભાવ સેવ કરો</button>
-      <button class="btn btn-outline" onclick="exportRates()">બેકઅપ લો</button>
-      <button class="btn btn-outline" onclick="importRates()">રિસ્ટોર</button>
+      <button type="button" class="btn btn-green" onclick="saveItem()">ભાવ સેવ કરો</button>
+      <button type="button" class="btn btn-outline" onclick="exportRates()">બેકઅપ લો</button>
+      <button type="button" class="btn btn-outline" onclick="importRates()">રિસ્ટોર</button>
     </div>
 
     <input type="text" id="searchRate" placeholder="🔍 સેવ કરેલી આઈટમ શોધો..." onkeyup="renderRates()" style="margin: 10px 0;" />
@@ -110,98 +109,85 @@
 </div>
 
 <script>
-  let savedItems = JSON.parse(localStorage.getItem('manglam_rates') || '[]');
-  let billItems = JSON.parse(localStorage.getItem('manglam_bill') || '[]');
+  var savedItems = JSON.parse(localStorage.getItem('manglam_rates') || '[]');
+  var billItems = JSON.parse(localStorage.getItem('manglam_bill') || '[]');
 
-  const gujNums = {
+  var gujNums = {
     'એક': 1, 'બે': 2, 'ત્રણ': 3, 'ચાર': 4, 'પાંચ': 5,
     'છ': 6, 'સાત': 7, 'આઠ': 8, 'નવ': 9, 'દસ': 10,
     'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5
   };
 
   function convertGujDigits(str) {
-    const map = {'૦':'0','૧':'1','૨':'2','૩':'3','૪':'4','૫':'5','૬':'6','૭':'7','૮':'8','૯':'9'};
-    return str.replace(/[૦-૯]/g, m => map[m]);
+    var map = {'૦':'0','૧':'1','૨':'2','૩':'3','૪':'4','૫':'5','૬':'6','૭':'7','૮':'8','૯':'9'};
+    return str.replace(/[૦-૯]/g, function(m) { return map[m]; });
   }
 
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition = null;
-  let isListening = false;
+  function startVoice() {
+    var box = document.getElementById('heardText');
+    var btn = document.getElementById('micBtn');
+    var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-  if (SpeechRecognition) {
-    recognition = new SpeechRecognition();
-    recognition.lang = 'gu-IN';
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
+    if (!SpeechRec) {
+      box.innerHTML = '<span style="color:red;">તમારા બ્રાઉઝરમાં સીધો માઈક સપોર્ટ નથી. નીચે "આઈટમ નામ" ખાનામાં દબાવીને કીબોર્ડના માઈકથી બોલો.</span>';
+      return;
+    }
 
-    recognition.onstart = () => {
-      isListening = true;
-      const btn = document.getElementById('micBtn');
-      btn.classList.add('listening');
-      btn.innerText = '🛑 સાંભળી રહ્યું છે... બોલો';
-      document.getElementById('heardText').innerText = 'બોલો, હું સાંભળું છું...';
-    };
+    try {
+      var rec = new SpeechRec();
+      rec.lang = 'gu-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
 
-    recognition.onend = () => {
-      isListening = false;
-      const btn = document.getElementById('micBtn');
-      btn.classList.remove('listening');
-      btn.innerText = '🎤 બોલવાનું શરૂ કરો';
-    };
+      rec.onstart = function() {
+        btn.classList.add('listening');
+        btn.innerText = '🛑 સાંભળી રહ્યું છે... હવે બોલો!';
+        box.innerText = 'બોલો, હું સાંભળું છું...';
+      };
 
-    recognition.onerror = (e) => {
-      document.getElementById('heardText').innerHTML = '<span style="color:red;">ભૂલ: ' + e.error + '</span>';
-    };
+      rec.onend = function() {
+        btn.classList.remove('listening');
+        btn.innerText = '🎤 બોલવાનું શરૂ કરો';
+      };
 
-    recognition.onresult = (event) => {
-      let transcript = '';
-      let isFinal = false;
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript;
-        if (event.results[i].isFinal) isFinal = true;
-      }
-      document.getElementById('heardText').innerHTML = '<b>સાંભળ્યું:</b> ' + transcript;
-      if (isFinal && transcript.trim()) {
-        processVoiceText(transcript);
-      }
-    };
-  } else {
-    document.getElementById('heardText').innerText = 'તમારા બ્રાઉઝરમાં Voice સપોર્ટ નથી. કૃપા કરીને Google Chrome વાપરો.';
-  }
+      rec.onerror = function(e) {
+        btn.classList.remove('listening');
+        btn.innerText = '🎤 બોલવાનું શરૂ કરો';
+        box.innerHTML = '<span style="color:red;">ભૂલ (' + e.error + '): ફરીથી બટન દબાવીને બોલો.</span>';
+      };
 
-  function toggleMic() {
-    if (!recognition) return;
-    if (isListening) {
-      recognition.stop();
-    } else {
-      try {
-        recognition.start();
-      } catch (err) {
-        document.getElementById('heardText').innerText = 'માઈક ફરીથી શરૂ કરો...';
-      }
+      rec.onresult = function(event) {
+        var spoken = event.results[0][0].transcript;
+        box.innerHTML = '<b>સાંભળ્યું:</b> ' + spoken;
+        processVoiceText(spoken);
+      };
+
+      rec.start();
+    } catch (err) {
+      box.innerHTML = '<span style="color:red;">માઈક શરૂ થવામાં ભૂલ: ' + err.message + '</span>';
     }
   }
 
   function processVoiceText(text) {
-    let clean = convertGujDigits(text.trim());
-    let qty = 1;
-    let rate = null;
+    var clean = convertGujDigits(text.trim());
+    var qty = 1;
+    var rate = null;
 
-    const rateMatch = clean.match(/(\d+)\s*(રૂપિયા|રुपये|rs|rupees|ભાવ)/i);
+    var rateMatch = clean.match(/(\d+)\s*(રૂપિયા|રुपये|rs|rupees|ભાવ)/i);
     if (rateMatch) {
       rate = parseFloat(rateMatch[1]);
       clean = clean.replace(rateMatch[0], '').trim();
     }
 
-    const qtyMatch = clean.match(/(\d+|એક|બે|ત્રણ|ચાર|પાંચ|છ|સાત|આઠ|નવ|દસ)\s*(નંગ|પીસ|જોડી|સેટ|nag|piece)/i);
+    var qtyMatch = clean.match(/(\d+|એક|બે|ત્રણ|ચાર|પાંચ|છ|સાત|આઠ|નવ|દસ)\s*(નંગ|પીસ|જોડી|સેટ|nag|piece)/i);
     if (qtyMatch) {
-      const val = qtyMatch[1];
+      var val = qtyMatch[1];
       qty = isNaN(val) ? (gujNums[val] || 1) : parseInt(val);
       clean = clean.replace(qtyMatch[0], '').trim();
     } else {
-      const numMatch = clean.match(/\b(\d+)\b$/);
+      var numMatch = clean.match(/\b(\d+)\b$/);
       if (numMatch && rate === null) {
-        const num = parseInt(numMatch[1]);
+        var num = parseInt(numMatch[1]);
         if (num >= 10) {
           rate = num;
         } else {
@@ -211,12 +197,12 @@
       }
     }
 
-    let itemName = clean || text;
+    var itemName = clean || text;
 
-    const found = savedItems.find(i =>
-      itemName.toLowerCase().includes(i.name.toLowerCase()) ||
-      i.name.toLowerCase().includes(itemName.toLowerCase())
-    );
+    var found = savedItems.find(function(i) {
+      return itemName.toLowerCase().indexOf(i.name.toLowerCase()) !== -1 ||
+             i.name.toLowerCase().indexOf(itemName.toLowerCase()) !== -1;
+    });
 
     if (found) {
       itemName = found.name;
@@ -229,13 +215,29 @@
   }
 
   function addToBill(name, qty, rate) {
-    billItems.push({ name, qty, rate });
+    billItems.push({ name: name, qty: qty, rate: rate });
     saveAndRenderBill();
   }
 
   function manualAdd() {
-    const name = document.getElementById('mName').value.trim();
-    const qty = parseFloat(document.getElementById('mQty').value) || 1;
-    const rate = parseFloat(document.getElementById('mRate').value) || 0;
+    var name = document.getElementById('mName').value.trim();
+    var qty = parseFloat(document.getElementById('mQty').value) || 1;
+    var rate = parseFloat(document.getElementById('mRate').value) || 0;
     if (!name) return alert('આઈટમનું નામ લખો');
     addToBill(name, qty, rate);
+    document.getElementById('mName').value = '';
+    document.getElementById('mQty').value = '1';
+    document.getElementById('mRate').value = '';
+  }
+
+  function updateBillRow(idx, field, val) {
+    billItems[idx][field] = parseFloat(val) || 0;
+    saveAndRenderBill();
+  }
+
+  function removeBillRow(idx) {
+    billItems.splice(idx, 1);
+    saveAndRenderBill();
+  }
+
+  function clearBill() {
