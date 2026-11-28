@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="gu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17365d"><title>Mangalam Voice Billing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f9;color:#172033;font-family:system-ui,"Noto Sans Gujarati",sans-serif}
+header{background:#17365d;color:white;padding:18px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;font-size:13px}
+main{max-width:760px;margin:auto;padding:12px}.card{background:white;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #162b4d12}
+h2{font-size:18px;margin:0 0 12px}.mic{width:100%;height:82px;border-radius:16px;background:#155eef;color:white;font-size:23px;font-weight:800}
+.mic.recording{background:#b42318;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.7}}
+button{border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer}.blue{background:#155eef;color:white}.green{background:#087a55;color:white}.pale{background:#eaf0ff;color:#1645a0}.red{background:#ffeded;color:#b42318}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;margin:5px 0 10px}
+label{font-size:13px;font-weight:700}.status{font-weight:700;color:#155eef;margin:10px 0;min-height:22px}.transcript{background:#f4f7fb;border:1px solid #dbe3ef;border-radius:10px;padding:12px;line-height:1.6;min-height:48px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px 4px;border-bottom:1px solid #e6ebf2;text-align:left}th{color:#667085}.right{text-align:right;white-space:nowrap}.total{text-align:right;font-size:23px;font-weight:850;margin:14px 0}
+.hint{font-size:13px;line-height:1.6;color:#596579}.pill{display:inline-block;background:#e7f7ef;color:#08734e;padding:4px 9px;border-radius:20px;font-size:12px}
+</style></head><body>
+<header><h1>મંગલમ સાયકલ સ્ટોર</h1><p>Voice Billing — બોલો, તપાસો અને બિલ બનાવો</p></header>
+<main>
+<section class="card"><h2>🎙️ વોઇસથી બિલ બનાવો</h2>
+<p class="hint">મોટું બટન દબાવો, બોલો અને ફરી દબાવી રેકોર્ડિંગ બંધ કરો. અવાજ AI પાસે જશે; મળેલું લખાણ અને બિલની વિગતો તપાસ્યા પછી જ ઉમેરાશે.</p>
+<button id="mic" class="mic">🎤 બોલવાનું શરૂ કરો</button><div id="status" class="status">માઇક શરૂ કરવા તૈયાર.</div>
+<div class="hint">AI એ આ સાંભળ્યું:</div><div id="transcript" class="transcript">હજુ કોઈ અવાજ રેકોર્ડ કર્યો નથી.</div>
+<div id="proposal"></div>
+</section>
+<section class="card"><h2>આઇટમના ભાવ સેવ કરો <span class="pill" id="count">0 આઇટમ</span></h2>
+<p class="hint">દરેક સ્પેર પાર્ટનું નામ અને ભાવ એક વાર ઉમેરો. પછી બિલ વખતે એ જ નામ બોલશો તો ભાવ આપમેળે લાગશે.</p>
+<label>આઇટમનું નામ</label><input id="itemName" placeholder="ઉદાહરણ: બેરિંગ 6202">
+<label>ભાવ ₹</label><input id="itemPrice" type="number" inputmode="decimal" placeholder="45">
+<div class="row"><button class="green" id="savePrice">ભાવ સેવ કરો</button><button class="pale" id="backup">ભાવનો બેકઅપ</button></div>
+<div id="catalog"></div>
+</section>
+<section class="card"><h2>ચાલુ બિલ</h2><label>ગ્રાહકનું નામ (વૈકલ્પિક)</label><input id="customer" placeholder="ગ્રાહકનું નામ">
+<div id="bill"></div><div class="total" id="total">કુલ: ₹0.00</div>
+<div class="row"><button class="green" id="pdf">બિલ પ્રિન્ટ / PDF</button><button class="red" id="newBill">નવું બિલ</button></div>
+</section>
+<section class="card"><h2>વાપરવાની રીત</h2><p class="hint">
+<strong>ભાવ સેવ કરવા:</strong> “બેરિંગ 6202 નો ભાવ 45 રૂપિયા સેવ કરો.”<br>
+<strong>બિલ બનાવવા:</strong> “બેરિંગ 6202 દસ નંગ, બ્રેક વાયર પાંચ નંગ ઉમેરો.”<br>
+<strong>ફેરફાર:</strong> “બેરિંગ 6202 ની માત્રા 12 કરો.”<br><br>
+ખોટું ઓળખાય તો ઉમેરતા પહેલાં પ્રસ્તાવમાં તપાસો. AI અવાજમાં ભૂલ કરી શકે છે; સાચા આઇટમ અને ભાવની ખાતરી કર્યા વગર બિલ ફાઇનલ ન કરશો.
+</p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let catalog=JSON.parse(localStorage.getItem('mangalam_voice_catalog')||'{}');
+let bill=[];
+let recorder=null, chunks=[];
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function saveCatalog(){localStorage.setItem('mangalam_voice_catalog',JSON.stringify(catalog));renderCatalog()}
+function renderCatalog(){$('count').textContent=Object.keys(catalog).length+' આઇટમ';let keys=Object.keys(catalog);$('catalog').innerHTML=keys.length?'<table><tr><th>આઇટમ</th><th class="right">ભાવ ₹</th><th></th></tr>'+keys.sort().map(k=>`<tr><td>${esc(k)}</td><td class="right">${catalog[k]}</td><td class="right"><button class="pale" style="padding:5px 8px" onclick="editItem('${encodeURIComponent(k)}')">બદલો</button></td></tr>`).join('')+'</table>':'<p class="hint">હજુ ભાવ સેવ કર્યા નથી.</p>'}
+window.editItem=k=>{k=decodeURIComponent(k);$('itemName').value=k;$('itemPrice').value=catalog[k];$('itemName').scrollIntoView({behavior:'smooth'})};
+$('savePrice').onclick=()=>{let n=$('itemName').value.trim(),p=Number($('itemPrice').value);if(!n||!Number.isFinite(p)||p<0)return alert('આઇટમ અને સાચો ભાવ લખો.');catalog[n]=p;saveCatalog();$('status').textContent='ભાવ સેવ થયો: '+n+' ₹'+p};
+function renderBill(){$('bill').innerHTML=bill.length?'<table><tr><th>આઇટમ</th><th class="right">જથ્થો</th><th class="right">ભાવ</th><th class="right">રકમ</th><th></th></tr>'+bill.map((x,i)=>`<tr><td>${esc(x.name)}</td><td class="right">${x.qty}</td><td class="right">₹${x.price}</td><td class="right">₹${(x.qty*x.price).toFixed(2)}</td><td><button class="red" style="padding:4px 8px" onclick="removeLine(${i})">×</button></td></tr>`).join('')+'</table>':'<p class="hint">હજુ બિલ ખાલી છે.</p>';$('total').textContent='કુલ: ₹'+bill.reduce((s,x)=>s+x.qty*x.price,0).toFixed(2)}
+window.removeLine=i=>{bill.splice(i,1);renderBill()};
+function showProposal(data){
+ $('transcript').textContent=data.transcript||'';
+ const items=data.items||[];
+ if(data.action==='set_price'){
+  $('proposal').innerHTML='<p class="hint">ભાવ સેવ કરવાની વિનંતી: '+esc(items.map(x=>x.name+' ₹'+x.price).join(', '))+'</p><button class="green" id="confirmAction">ભાવ સેવ કરો</button>';
+ } else if(['add','change_qty'].includes(data.action)){
+  $('proposal').innerHTML='<p class="hint">બિલમાં ઉમેરવાનું / બદલવાનું: '+esc(items.map(x=>x.name+' — '+x.qty+' નંગ'+(x.price==null?' (ભાવ નથી)':'')).join('; '))+'</p><p class="hint">'+esc(data.message||'')+'</p><button class="green" id="confirmAction">ચકાસ્યું — બિલમાં ઉમેરો</button>';
+ } else {
+  $('proposal').innerHTML='<p class="hint">'+esc(data.message||'સમજાયું નથી. ફરીથી બોલો.')+'</p>';
+ }
+ const btn=$('confirmAction');if(btn)btn.onclick=()=>{
+  if(data.action==='set_price'){items.forEach(x=>{if(x.name&&x.price!=null)catalog[x.name]=Number(x.price)});saveCatalog()}
+  else items.forEach(x=>{if(!x.name||!Number(x.qty))return;let exact=Object.keys(catalog).find(k=>k.toLowerCase()===x.name.toLowerCase());if(!exact||x.price==null){alert('“'+x.name+'” નો સેવ કરેલો ભાવ મળ્યો નથી. પહેલાં ભાવ સેવ કરો.');return}let found=bill.find(y=>y.name===exact);if(found)found.qty=Number(x.qty);else bill.push({name:exact,qty:Number(x.qty),price:Number(catalog[exact])})});
+  renderBill();$('proposal').innerHTML='<span class="pill">બિલ અપડેટ થયું</span>'; $('status').textContent='કામ થઈ ગયું. બિલ તપાસો.';
+ };
+}
+$('mic').onclick=async()=>{
+ if(recorder&&recorder.state==='recording'){recorder.stop();return}
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('status').textContent='આ બ્રાઉઝર માઇક રેકોર્ડિંગ સપોર્ટ કરતું નથી. HTTPS પર Chrome વાપરો.';return}
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  let mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm';
+  recorder=new MediaRecorder(stream,{mimeType:mime});chunks=[];
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=async()=>{
+   stream.getTracks().forEach(t=>t.stop());$('mic').textContent='🎤 બોલવાનું શરૂ કરો';$('mic').classList.remove('recording');
+   $('status').textContent='અવાજ સમજાઈ રહ્યો છે…';const blob=new Blob(chunks,{type:mime});
+   const fd=new FormData();fd.append('audio',blob,'voice.webm');fd.append('catalog',JSON.stringify(catalog));
+   try{const res=await fetch('/api/voice',{method:'POST',body:fd});const data=await res.json();if(!res.ok)throw new Error(data.detail||'Server error');showProposal(data);$('status').textContent='અવાજનું લખાણ તૈયાર. સાચું હોય તો જ ઉમેરો.'}
+   catch(err){$('status').textContent='ભૂલ: '+err.message}
+  };
+  recorder.start();$('mic').textContent='⏹️ રેકોર્ડિંગ બંધ કરો';$('mic').classList.add('recording');$('status').textContent='સાંભળી રહ્યો છું… બોલો અને પૂરો થાય ત્યારે ફરી બટન દબાવો.';
+ }catch(e){$('status').textContent='માઇક પરમિશન મળ્યું નથી: '+e.message+' — Chromeમાં site microphone permission Allow કરો.'}
+};
+$('backup').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(catalog,null,2)],{type:'application/json'}));a.href=u;a.download='mangalam-rates.json';a.click();URL.revokeObjectURL(u)};
+$('newBill').onclick=()=>{if(bill.length&&!confirm('ચાલુ બિલ સાફ કરવું છે?'))return;bill=[];$('customer').value='';renderBill()};
+$('pdf').onclick=()=>{if(!bill.length)return alert('બિલ ખાલી છે.');let w=window.open('','_blank');if(!w)return alert('Pop-up allow કરો.');let rows=bill.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.qty}</td><td>₹${x.price}</td><td>₹${(x.qty*x.price).toFixed(2)}</td></tr>`).join('');w.document.write(`<meta charset="utf-8"><style>body{font-family:Arial;padding:24px}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #888;padding:9px}.sum{text-align:right;font-size:22px;font-weight:bold}</style><h2>મંગલમ સાયકલ સ્ટોર</h2><p>${esc($('customer').value)}　 તારીખ: ${new Date().toLocaleDateString('en-IN')}</p><table><tr><th>આઇટમ</th><th>જથ્થો</th><th>ભાવ</th><th>રકમ</th></tr>${rows}</table><p class="sum">કુલ ₹${bill.reduce((s,x)=>s+x.qty*x.price,0).toFixed(2)}</p>`);w.document.close();w.print()};
+renderCatalog();renderBill();
+</script></body></html>
