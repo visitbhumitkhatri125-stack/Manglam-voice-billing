@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>મંગલમ સાયકલ સ્ટોર - Voice Billing</title>
+  <title>મંગલમ સાયકલ સ્ટોર - AI Voice Billing</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Noto Sans Gujarati, sans-serif; }
     body { margin: 0; background: #f1f5f9; color: #1e293b; padding-bottom: 40px; }
@@ -14,8 +14,12 @@
     .card { background: white; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
     .card h2 { margin: 0 0 10px; font-size: 17px; color: #0f4c81; display: flex; justify-content: space-between; align-items: center; }
     .badge { background: #dcfce7; color: #166534; font-size: 12px; padding: 3px 10px; border-radius: 20px; }
+    .ai-status { background: #fef3c7; color: #92400e; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; font-weight: 600; text-align: center; }
+    .ai-status.ready { background: #dcfce7; color: #166534; }
     .mic-btn { width: 100%; padding: 18px; font-size: 19px; font-weight: bold; color: white; background: #1d4ed8; border: none; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
-    .mic-btn.listening { background: #dc2626; }
+    .mic-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .mic-btn.recording { background: #dc2626; animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
     .heard-box { margin-top: 12px; background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px; font-size: 15px; color: #0f172a; min-height: 46px; }
     .hint { font-size: 12px; color: #64748b; margin-top: 8px; line-height: 1.5; }
     .row { display: flex; gap: 8px; margin-bottom: 8px; }
@@ -39,19 +43,21 @@
 
 <header>
   <h1>મંગલમ સાયકલ સ્ટોર</h1>
-  <p>Voice Billing v2 — બોલો અને સીધું બિલ બનાવો</p>
+  <p>AI Voice Billing v3 — બોલો અને સીધું બિલ બનાવો</p>
 </header>
 
 <div class="container">
 
   <div class="card">
-    <h2>🎤 વોઇસથી બિલ બનાવો</h2>
-    <button type="button" id="micBtn" class="mic-btn" onclick="startVoice()">🎤 બોલવાનું શરૂ કરો</button>
-    <div class="heard-box" id="heardText">બટન દબાવીને બોલો...</div>
+    <h2>🎤 AI વોઇસથી બિલ બનાવો</h2>
+    <div id="aiStatus" class="ai-status">⏳ પહેલીવાર AI વોઇસ સિસ્ટમ લોડ થઈ રહી છે... કૃપા કરીને 30 સેકન્ડ રાહ જુઓ</div>
+    <button type="button" id="micBtn" class="mic-btn" disabled>🎤 AI લોડ થઈ રહ્યું છે...</button>
+    <div class="heard-box" id="heardText">અહીં તમે જે બોલશો તે લખાશે...</div>
     <div class="hint">
-      <b>બોલવાની રીત:</b><br>
-      • સેવ કરેલી આઈટમ: <i>"બેરિંગ 6202 બે નંગ"</i><br>
-      • નવા ભાવ સાથે: <i>"ટ્યુબ 150 રૂપિયા"</i> અથવા <i>"પેડલ 2 નંગ 120 રૂપિયા"</i>
+      <b>વાપરવાની રીત:</b><br>
+      1. લીલો મેસેજ <b>"AI તૈયાર છે"</b> આવે એટલે નીલું બટન દબાવીને બોલો.<br>
+      2. બોલ્યા પછી ફરીથી લાલ બટન દબાવો એટલે તરત બિલમાં લખાઈ જશે.<br>
+      • ઉદાહરણ: <i>"બેરિંગ 6202 બે નંગ"</i> અથવા <i>"ટ્યુબ 150 રૂપિયા"</i>
     </div>
   </div>
 
@@ -108,6 +114,97 @@
 
 </div>
 
+<script type="module">
+  import { pipeline, env } from 'https://jsdelivr.net';
+  env.allowLocalModels = false;
+
+  let transcriber = null;
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let isRecording = false;
+
+  const statusEl = document.getElementById('aiStatus');
+  const micBtn = document.getElementById('micBtn');
+  const heardBox = document.getElementById('heardText');
+
+  async function initAI() {
+    try {
+      transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+        progress_callback: (data) => {
+          if (data.status === 'progress' && data.progress) {
+            statusEl.innerText = '⏳ AI ડાઉનલોડ થઈ રહ્યું છે: ' + Math.round(data.progress) + '% (ફક્ત પહેલીવાર)';
+          }
+        }
+      });
+      statusEl.classList.add('ready');
+      statusEl.innerText = '✅ AI તૈયાર છે! હવે બટન દબાવીને ગુજરાતીમાં બોલો';
+      micBtn.disabled = false;
+      micBtn.innerText = '🎤 બોલવાનું શરૂ કરો';
+    } catch (err) {
+      statusEl.innerText = '❌ AI લોડ થવામાં ભૂલ: ' + err.message;
+    }
+  }
+
+  initAI();
+
+  micBtn.addEventListener('click', async () => {
+    if (!isRecording) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          heardBox.innerText = '⏳ AI તમારો અવાજ સમજી રહ્યું છે...';
+          micBtn.disabled = true;
+
+          try {
+            const blob = new Blob(audioChunks, { type: 'audio/webm' });
+            const arrayBuffer = await blob.arrayBuffer();
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+            const float32Data = audioBuffer.getChannelData(0);
+
+            const output = await transcriber(float32Data, {
+              language: 'gujarati',
+              task: 'transcribe'
+            });
+
+            const text = (output.text || '').trim();
+            heardBox.innerHTML = '<b>સાંભળ્યું:</b> ' + (text || 'અવાજ સ્પષ્ટ સંભળાયો નહીં');
+            if (text) {
+              window.processVoiceText(text);
+            }
+          } catch (err) {
+            heardBox.innerHTML = '<span style="color:red;">ભૂલ: ' + err.message + '</span>';
+          }
+
+          micBtn.disabled = false;
+          micBtn.innerText = '🎤 બોલવાનું શરૂ કરો';
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        micBtn.classList.add('recording');
+        micBtn.innerText = '🛑 બોલી લીધા પછી અહીં દબાવો (Stop)';
+        heardBox.innerText = '🎙️ અવાજ રેકોર્ડ થઈ રહ્યો છે... બોલો!';
+      } catch (err) {
+        heardBox.innerHTML = '<span style="color:red;">માઈક પરમિશન ભૂલ: ' + err.message + '</span>';
+      }
+    } else {
+      mediaRecorder.stop();
+      isRecording = false;
+      micBtn.classList.remove('recording');
+      micBtn.innerText = '⏳ પ્રોસેસ થાય છે...';
+    }
+  });
+</script>
+
 <script>
   var savedItems = JSON.parse(localStorage.getItem('manglam_rates') || '[]');
   var billItems = JSON.parse(localStorage.getItem('manglam_bill') || '[]');
@@ -115,129 +212,3 @@
   var gujNums = {
     'એક': 1, 'બે': 2, 'ત્રણ': 3, 'ચાર': 4, 'પાંચ': 5,
     'છ': 6, 'સાત': 7, 'આઠ': 8, 'નવ': 9, 'દસ': 10,
-    'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5
-  };
-
-  function convertGujDigits(str) {
-    var map = {'૦':'0','૧':'1','૨':'2','૩':'3','૪':'4','૫':'5','૬':'6','૭':'7','૮':'8','૯':'9'};
-    return str.replace(/[૦-૯]/g, function(m) { return map[m]; });
-  }
-
-  function startVoice() {
-    var box = document.getElementById('heardText');
-    var btn = document.getElementById('micBtn');
-    var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    if (!SpeechRec) {
-      box.innerHTML = '<span style="color:red;">તમારા બ્રાઉઝરમાં સીધો માઈક સપોર્ટ નથી. નીચે "આઈટમ નામ" ખાનામાં દબાવીને કીબોર્ડના માઈકથી બોલો.</span>';
-      return;
-    }
-
-    try {
-      var rec = new SpeechRec();
-      rec.lang = 'gu-IN';
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-
-      rec.onstart = function() {
-        btn.classList.add('listening');
-        btn.innerText = '🛑 સાંભળી રહ્યું છે... હવે બોલો!';
-        box.innerText = 'બોલો, હું સાંભળું છું...';
-      };
-
-      rec.onend = function() {
-        btn.classList.remove('listening');
-        btn.innerText = '🎤 બોલવાનું શરૂ કરો';
-      };
-
-      rec.onerror = function(e) {
-        btn.classList.remove('listening');
-        btn.innerText = '🎤 બોલવાનું શરૂ કરો';
-        box.innerHTML = '<span style="color:red;">ભૂલ (' + e.error + '): ફરીથી બટન દબાવીને બોલો.</span>';
-      };
-
-      rec.onresult = function(event) {
-        var spoken = event.results[0][0].transcript;
-        box.innerHTML = '<b>સાંભળ્યું:</b> ' + spoken;
-        processVoiceText(spoken);
-      };
-
-      rec.start();
-    } catch (err) {
-      box.innerHTML = '<span style="color:red;">માઈક શરૂ થવામાં ભૂલ: ' + err.message + '</span>';
-    }
-  }
-
-  function processVoiceText(text) {
-    var clean = convertGujDigits(text.trim());
-    var qty = 1;
-    var rate = null;
-
-    var rateMatch = clean.match(/(\d+)\s*(રૂપિયા|રुपये|rs|rupees|ભાવ)/i);
-    if (rateMatch) {
-      rate = parseFloat(rateMatch[1]);
-      clean = clean.replace(rateMatch[0], '').trim();
-    }
-
-    var qtyMatch = clean.match(/(\d+|એક|બે|ત્રણ|ચાર|પાંચ|છ|સાત|આઠ|નવ|દસ)\s*(નંગ|પીસ|જોડી|સેટ|nag|piece)/i);
-    if (qtyMatch) {
-      var val = qtyMatch[1];
-      qty = isNaN(val) ? (gujNums[val] || 1) : parseInt(val);
-      clean = clean.replace(qtyMatch[0], '').trim();
-    } else {
-      var numMatch = clean.match(/\b(\d+)\b$/);
-      if (numMatch && rate === null) {
-        var num = parseInt(numMatch[1]);
-        if (num >= 10) {
-          rate = num;
-        } else {
-          qty = num;
-        }
-        clean = clean.replace(numMatch[0], '').trim();
-      }
-    }
-
-    var itemName = clean || text;
-
-    var found = savedItems.find(function(i) {
-      return itemName.toLowerCase().indexOf(i.name.toLowerCase()) !== -1 ||
-             i.name.toLowerCase().indexOf(itemName.toLowerCase()) !== -1;
-    });
-
-    if (found) {
-      itemName = found.name;
-      if (rate === null) rate = found.rate;
-    }
-
-    if (rate === null) rate = 0;
-
-    addToBill(itemName, qty, rate);
-  }
-
-  function addToBill(name, qty, rate) {
-    billItems.push({ name: name, qty: qty, rate: rate });
-    saveAndRenderBill();
-  }
-
-  function manualAdd() {
-    var name = document.getElementById('mName').value.trim();
-    var qty = parseFloat(document.getElementById('mQty').value) || 1;
-    var rate = parseFloat(document.getElementById('mRate').value) || 0;
-    if (!name) return alert('આઈટમનું નામ લખો');
-    addToBill(name, qty, rate);
-    document.getElementById('mName').value = '';
-    document.getElementById('mQty').value = '1';
-    document.getElementById('mRate').value = '';
-  }
-
-  function updateBillRow(idx, field, val) {
-    billItems[idx][field] = parseFloat(val) || 0;
-    saveAndRenderBill();
-  }
-
-  function removeBillRow(idx) {
-    billItems.splice(idx, 1);
-    saveAndRenderBill();
-  }
-
-  function clearBill() {
