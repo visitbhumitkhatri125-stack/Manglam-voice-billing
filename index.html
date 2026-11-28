@@ -17,7 +17,7 @@
     .mic-btn { width: 100%; padding: 18px; font-size: 19px; font-weight: bold; color: white; background: #1d4ed8; border: none; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.2s; }
     .mic-btn.listening { background: #dc2626; animation: pulse 1.2s infinite; }
     @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
-    .heard-box { margin-top: 12px; background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px; font-size: 14px; color: #334155; min-height: 44px; }
+    .heard-box { margin-top: 12px; background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px; font-size: 15px; color: #0f172a; min-height: 46px; }
     .hint { font-size: 12px; color: #64748b; margin-top: 8px; line-height: 1.5; }
     .row { display: flex; gap: 8px; margin-bottom: 8px; }
     input { width: 100%; padding: 11px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 15px; }
@@ -45,7 +45,6 @@
 
 <div class="container">
 
-  <!-- 1. Voice Section -->
   <div class="card">
     <h2>🎤 વોઇસથી બિલ બનાવો</h2>
     <button id="micBtn" class="mic-btn" onclick="toggleMic()">🎤 બોલવાનું શરૂ કરો</button>
@@ -57,12 +56,10 @@
     </div>
   </div>
 
-  <!-- 2. Current Bill Section -->
   <div class="card">
     <h2>🧾 ચાલુ બિલ <button class="btn btn-red" onclick="clearBill()">બિલ સાફ કરો</button></h2>
     <input type="text" id="custName" placeholder="ગ્રાહકનું નામ (વૈકલ્પિક)" style="margin-bottom:8px;" />
     
-    <!-- Manual Quick Add -->
     <div class="row">
       <input type="text" id="mName" placeholder="આઈટમ નામ" style="flex:2;" />
       <input type="number" id="mQty" placeholder="નંગ" value="1" style="flex:0.8;" />
@@ -94,7 +91,6 @@
     </div>
   </div>
 
-  <!-- 3. Saved Rate List (150+ Items) -->
   <div class="card">
     <h2>📦 આઈટમનો ભાવ સેવ કરો <span class="badge" id="itemCount">0 આઈટમ</span></h2>
     <div class="row">
@@ -117,7 +113,6 @@
   let savedItems = JSON.parse(localStorage.getItem('manglam_rates') || '[]');
   let billItems = JSON.parse(localStorage.getItem('manglam_bill') || '[]');
 
-  // Gujarati number words map
   const gujNums = {
     'એક': 1, 'બે': 2, 'ત્રણ': 3, 'ચાર': 4, 'પાંચ': 5,
     'છ': 6, 'સાત': 7, 'આઠ': 8, 'નવ': 9, 'દસ': 10,
@@ -129,7 +124,6 @@
     return str.replace(/[૦-૯]/g, m => map[m]);
   }
 
-  // Speech Recognition Setup
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
   let isListening = false;
@@ -137,14 +131,15 @@
   if (SpeechRecognition) {
     recognition = new SpeechRecognition();
     recognition.lang = 'gu-IN';
-    recognition.interimResults = false;
+    recognition.interimResults = true;
     recognition.maxAlternatives = 1;
 
     recognition.onstart = () => {
       isListening = true;
       const btn = document.getElementById('micBtn');
       btn.classList.add('listening');
-      btn.innerText = '🛑 સાંભળી રહ્યું છે... બોલો (બંધ કરવા દબાવો)';
+      btn.innerText = '🛑 સાંભળી રહ્યું છે... બોલો';
+      document.getElementById('heardText').innerText = 'બોલો, હું સાંભળું છું...';
     };
 
     recognition.onend = () => {
@@ -155,13 +150,20 @@
     };
 
     recognition.onerror = (e) => {
-      document.getElementById('heardText').innerText = 'ભૂલ: અવાજ સ્પષ્ટ સંભળાયો નહીં, ફરીથી પ્રયાસ કરો. (' + e.error + ')';
+      document.getElementById('heardText').innerHTML = '<span style="color:red;">ભૂલ: ' + e.error + '</span>';
     };
 
     recognition.onresult = (event) => {
-      const rawText = event.results[0][0].transcript;
-      document.getElementById('heardText').innerHTML = '<b>સાંભળ્યું:</b> ' + rawText;
-      processVoiceText(rawText);
+      let transcript = '';
+      let isFinal = false;
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+        if (event.results[i].isFinal) isFinal = true;
+      }
+      document.getElementById('heardText').innerHTML = '<b>સાંભળ્યું:</b> ' + transcript;
+      if (isFinal && transcript.trim()) {
+        processVoiceText(transcript);
+      }
     };
   } else {
     document.getElementById('heardText').innerText = 'તમારા બ્રાઉઝરમાં Voice સપોર્ટ નથી. કૃપા કરીને Google Chrome વાપરો.';
@@ -169,8 +171,15 @@
 
   function toggleMic() {
     if (!recognition) return;
-    if (isListening) recognition.stop();
-    else recognition.start();
+    if (isListening) {
+      recognition.stop();
+    } else {
+      try {
+        recognition.start();
+      } catch (err) {
+        document.getElementById('heardText').innerText = 'માઈક ફરીથી શરૂ કરો...';
+      }
+    }
   }
 
   function processVoiceText(text) {
@@ -178,28 +187,25 @@
     let qty = 1;
     let rate = null;
 
-    // Extract Rate if spoken with રૂપિયા / ભાવ / rs
     const rateMatch = clean.match(/(\d+)\s*(રૂપિયા|રुपये|rs|rupees|ભાવ)/i);
     if (rateMatch) {
       rate = parseFloat(rateMatch[1]);
       clean = clean.replace(rateMatch[0], '').trim();
     }
 
-    // Extract Qty if spoken with નંગ / પીસ / જોડી
     const qtyMatch = clean.match(/(\d+|એક|બે|ત્રણ|ચાર|પાંચ|છ|સાત|આઠ|નવ|દસ)\s*(નંગ|પીસ|જોડી|સેટ|nag|piece)/i);
     if (qtyMatch) {
       const val = qtyMatch[1];
       qty = isNaN(val) ? (gujNums[val] || 1) : parseInt(val);
       clean = clean.replace(qtyMatch[0], '').trim();
     } else {
-      // Check standalone trailing number if rate wasn't set
       const numMatch = clean.match(/\b(\d+)\b$/);
       if (numMatch && rate === null) {
         const num = parseInt(numMatch[1]);
         if (num >= 10) {
-          rate = num; // Likely price if >= 10
+          rate = num;
         } else {
-          qty = num;  // Likely qty if < 10
+          qty = num;
         }
         clean = clean.replace(numMatch[0], '').trim();
       }
@@ -207,7 +213,6 @@
 
     let itemName = clean || text;
 
-    // Check if item exists in saved rate list
     const found = savedItems.find(i =>
       itemName.toLowerCase().includes(i.name.toLowerCase()) ||
       i.name.toLowerCase().includes(itemName.toLowerCase())
@@ -232,3 +237,5 @@
     const name = document.getElementById('mName').value.trim();
     const qty = parseFloat(document.getElementById('mQty').value) || 1;
     const rate = parseFloat(document.getElementById('mRate').value) || 0;
+    if (!name) return alert('આઈટમનું નામ લખો');
+    addToBill(name, qty, rate);
